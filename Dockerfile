@@ -9,13 +9,16 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 RUN apk add --no-cache ca-certificates
 COPY dist/ /dist/
+# Up to 1.1.x setup_wizard is a separate binary; since 1.3.0 it is built into
+# trusttunnel_client (--setup-wizard), so copy it only when present.
 RUN case "${TARGETARCH}${TARGETVARIANT}" in \
       arm64)  A=aarch64 ;; \
       armv7)  A=armv7 ;; \
       *) echo "unsupported arch ${TARGETARCH}${TARGETVARIANT}"; exit 1 ;; \
     esac \
  && mkdir /out /x && tar -xzf /dist/tt-$A.tgz -C /x \
- && cp /x/trusttunnel_client-*/trusttunnel_client /x/trusttunnel_client-*/setup_wizard /out/ \
+ && cp /x/trusttunnel_client-*/trusttunnel_client /out/ \
+ && { cp /x/trusttunnel_client-*/setup_wizard /out/ 2>/dev/null || true; } \
  && chmod 755 /out/*
 
 FROM busybox:1.37-musl

@@ -33,11 +33,17 @@ prepare_tun() {
 # endpoint before replacing the default route with tun0.
 VIA="$(ip route get "$EP_IP" 2>/dev/null | head -n1 | sed 's/uid.*//g' | sed 's/.*via//' | awk '{print $1}' || true)"
 
-/opt/trusttunnel/setup_wizard -m non-interactive \
+# Up to 1.1.x the wizard is a separate binary; since 1.3.0 it is built into the client.
+if [ -x /opt/trusttunnel/setup_wizard ]; then
+  set -- /opt/trusttunnel/setup_wizard
+else
+  set -- /opt/trusttunnel/trusttunnel_client --setup-wizard
+fi
+"$@" -m non-interactive \
   -a "$TT_ADDRESS" \
   -n "$TT_HOSTNAME" \
   -c "$TT_USER:$TT_PASS" \
-  --settings "$CFG" >/dev/null || { log "ERROR: setup_wizard failed"; exit 1; }
+  --settings "$CFG" >/dev/null || { log "ERROR: setup wizard failed"; exit 1; }
 
 # Preserve behavior from vardo/POPSuL image.
 sed -i 's/^vpn_mode = .*/vpn_mode = "general"/' "$CFG" || true
